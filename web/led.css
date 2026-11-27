@@ -1,0 +1,251 @@
+
+/* LED-optimised: flat solid colours, pure black background, bold text,
+   no glow / shadows / gradients / rotating parts, integer-pixel stepped motion. */
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+}
+
+#widget {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 256px;
+    height: 500px;
+    -webkit-transform-origin: 0 0;
+    transform-origin: 0 0;
+    color: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: bold;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 8px;
+}
+
+.sec {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+/* header + current weather: two cells side by side (left / right) */
+.sec.head, .sec.cur { flex-direction: row; }
+
+.colL, .colR {
+    width: 50%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.head .colL { align-items: flex-start; padding-left: 6px; }   /* day + date, left */
+.head .colR { align-items: flex-end;   padding-right: 6px; }  /* time, right */
+.cur  .colL { align-items: center; }                          /* animation, left */
+.cur  .colR { align-items: center; }                          /* temperature, right */
+
+.sec.head { height: 28%; }
+.sec.cur  { height: 40%; border-top: 2px solid #2563eb; }
+.sec.fc   { height: 32%; border-top: 2px solid #2563eb; }
+
+#day   { font-size: 30px; color: #ffffff; line-height: 1.1; }
+#date  { font-size: 22px; color: #38bdf8; margin-top: 4px; line-height: 1.1; }
+#time  { font-size: 62px; color: #ffffff; letter-spacing: 1px; line-height: 1; margin-top: 0; }
+
+#location {
+    display: none;
+    font-size: 14px;
+    color: #38bdf8;
+}
+
+#temperature { font-size: 62px; color: #ffffff; line-height: 1; margin-top: 0; }
+#range       { font-size: 26px; line-height: 1.1; margin-top: 6px; color: #ffffff; }
+
+.mx { color: #fbbf24; }   /* max = amber */
+.mn { color: #38bdf8; }   /* min = light blue */
+
+#forecast {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    width: 100%;
+}
+
+.fday {
+    width: 33.3%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.fname { font-size: 22px; color: #ffffff; margin-bottom: 8px; }
+.frange { font-size: 21px; line-height: 1.15; text-align: center; }
+
+#status {
+    position: absolute;
+    left: 4px;
+    bottom: 2px;
+    font-size: 12px;
+    color: #ff0;
+}
+
+/* ===== ICON HOLDERS ===== */
+
+.holder { position: relative; }
+.holder.big   { width: 150px; height: 100px; }
+.holder.small { width: 76px;  height: 62px; }
+
+.stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150px;
+    height: 150px;
+    margin-left: -75px;
+    margin-top: -75px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.big .stage   { -webkit-transform: scale(0.8); transform: scale(0.8); }
+.small .stage { -webkit-transform: scale(0.5); transform: scale(0.5); }
+.big .rain, .big .snow, .big .storm { top: 12px; }
+.small .rain, .small .snow, .small .storm { top: 14px; }
+
+/* ===== SUN ===== */
+
+.sun { width: 70px; height: 70px; position: relative; }
+.sunGlow { display: none; }
+
+.sunRays {
+    position: absolute; left: 0; top: 0; width: 70px; height: 70px;
+    -webkit-animation: rayBlink 1.6s steps(1, end) infinite; animation: rayBlink 1.6s steps(1, end) infinite;
+}
+
+.ray {
+    position: absolute; left: 31px; top: -26px; width: 8px; height: 22px;
+    background: #ffd000;
+    -webkit-transform-origin: 4px 61px; transform-origin: 4px 61px;
+}
+.ray.s { top: -18px; height: 14px; -webkit-transform-origin: 4px 53px; transform-origin: 4px 53px; }
+
+.sunCore {
+    position: absolute; left: 0; top: 0; width: 70px; height: 70px;
+    border-radius: 50%; background: #ffd000;
+}
+
+@keyframes rayBlink { 0% { opacity: 1; } 50% { opacity: 0.45; } 100% { opacity: 1; } }
+@-webkit-keyframes rayBlink { 0% { opacity: 1; } 50% { opacity: 0.45; } 100% { opacity: 1; } }
+
+/* ===== PARTLY CLOUDY ===== */
+
+.partly { width: 140px; height: 100px; position: relative; }
+
+.sunSmall {
+    position: absolute; width: 62px; height: 62px; background: #ffd000;
+    border-radius: 50%; left: 5px; top: 5px;
+}
+
+.cloudSmall {
+    position: absolute; width: 85px; height: 38px; background: #ffffff;
+    border-radius: 40px; right: 0; bottom: 10px; z-index: 2;
+    -webkit-animation: cloudMove 3s steps(12) infinite alternate; animation: cloudMove 3s steps(12) infinite alternate;
+}
+.cloudSmall:before { content: ""; position: absolute; width: 45px; height: 45px; background: #fff; border-radius: 50%; left: 10px; top: -20px; }
+.cloudSmall:after  { content: ""; position: absolute; width: 50px; height: 50px; background: #fff; border-radius: 50%; right: 8px; top: -25px; }
+
+/* ===== CLOUD ===== */
+
+.cloud {
+    width: 100px; height: 45px; background: #ffffff; border-radius: 40px; position: relative;
+    -webkit-animation: cloudMove 3s steps(12) infinite alternate; animation: cloudMove 3s steps(12) infinite alternate;
+}
+.cloud:before { content: ""; position: absolute; width: 50px; height: 50px; background: #fff; border-radius: 50%; left: 15px; top: -25px; }
+.cloud:after  { content: ""; position: absolute; width: 60px; height: 60px; background: #fff; border-radius: 50%; right: 10px; top: -30px; }
+
+@keyframes cloudMove { from { transform: translateX(-6px); } to { transform: translateX(6px); } }
+@-webkit-keyframes cloudMove { from { -webkit-transform: translateX(-6px); } to { -webkit-transform: translateX(6px); } }
+
+/* ===== RAIN ===== */
+
+.rain { width: 120px; height: 130px; position: relative; }
+
+.rainCloud {
+    position: absolute; top: 10px; left: 10px; width: 100px; height: 42px;
+    background: #cbd5e1; border-radius: 40px; z-index: 2;
+    -webkit-animation: cloudMove 3s steps(12) infinite alternate; animation: cloudMove 3s steps(12) infinite alternate;
+}
+.rainCloud:before { content: ""; position: absolute; width: 50px; height: 50px; background: #cbd5e1; border-radius: 50%; left: 12px; top: -23px; }
+.rainCloud:after  { content: ""; position: absolute; width: 55px; height: 55px; background: #cbd5e1; border-radius: 50%; right: 10px; top: -28px; }
+
+.drop {
+    position: absolute; width: 8px; height: 22px; background: #38bdf8; border-radius: 4px; top: 65px;
+    -webkit-animation: rainDrop 0.8s steps(5) infinite; animation: rainDrop 0.8s steps(5) infinite;
+}
+.drop1 { left: 28px; }
+.drop2 { left: 56px; -webkit-animation-delay: 0.2s; animation-delay: 0.2s; }
+.drop3 { left: 84px; -webkit-animation-delay: 0.4s; animation-delay: 0.4s; }
+
+@keyframes rainDrop { from { transform: translateY(0); opacity: 1; } to { transform: translateY(40px); opacity: 0; } }
+@-webkit-keyframes rainDrop { from { -webkit-transform: translateY(0); opacity: 1; } to { -webkit-transform: translateY(40px); opacity: 0; } }
+
+/* ===== SNOW ===== */
+
+.snow { width: 120px; height: 130px; position: relative; }
+
+.snowCloud { position: absolute; top: 10px; left: 10px; width: 100px; height: 42px; background: #e2e8f0; border-radius: 40px; }
+.snowCloud:before { content: ""; position: absolute; width: 50px; height: 50px; background: #e2e8f0; border-radius: 50%; left: 12px; top: -23px; }
+.snowCloud:after  { content: ""; position: absolute; width: 55px; height: 55px; background: #e2e8f0; border-radius: 50%; right: 10px; top: -28px; }
+
+.flake {
+    position: absolute; color: #ffffff; font-size: 28px; top: 62px;
+    -webkit-animation: snowFall 2s steps(8) infinite; animation: snowFall 2s steps(8) infinite;
+}
+.flake1 { left: 26px; }
+.flake2 { left: 54px; -webkit-animation-delay: 0.6s; animation-delay: 0.6s; }
+.flake3 { left: 82px; -webkit-animation-delay: 1.2s; animation-delay: 1.2s; }
+
+@keyframes snowFall { from { transform: translateY(0); opacity: 1; } to { transform: translateY(45px); opacity: 0; } }
+@-webkit-keyframes snowFall { from { -webkit-transform: translateY(0); opacity: 1; } to { -webkit-transform: translateY(45px); opacity: 0; } }
+
+/* ===== STORM ===== */
+
+.storm { width: 140px; height: 130px; position: relative; }
+
+.stormCloud { position: absolute; top: 10px; left: 10px; width: 110px; height: 45px; background: #94a3b8; border-radius: 40px; }
+.stormCloud:before { content: ""; position: absolute; width: 55px; height: 55px; background: #94a3b8; border-radius: 50%; left: 12px; top: -25px; }
+.stormCloud:after  { content: ""; position: absolute; width: 60px; height: 60px; background: #94a3b8; border-radius: 50%; right: 10px; top: -30px; }
+
+.lightning {
+    position: absolute; left: 60px; top: 55px; width: 0; height: 0;
+    border-left: 14px solid transparent; border-right: 8px solid transparent; border-top: 50px solid #ffd000;
+    -webkit-animation: lightningFlash 1.5s steps(1, end) infinite; animation: lightningFlash 1.5s steps(1, end) infinite;
+}
+
+@keyframes lightningFlash { 0% { opacity: 0.3; } 70% { opacity: 1; } 85% { opacity: 0.3; } 100% { opacity: 0.3; } }
+@-webkit-keyframes lightningFlash { 0% { opacity: 0.3; } 70% { opacity: 1; } 85% { opacity: 0.3; } 100% { opacity: 0.3; } }
+
+/* ===== FOG ===== */
+
+.fog { width: 140px; height: 100px; position: relative; }
+.fogLine {
+    position: absolute; height: 9px; background: #cbd5e1; border-radius: 5px;
+    -webkit-animation: fogMove 3s steps(10) infinite alternate; animation: fogMove 3s steps(10) infinite alternate;
+}
+.fogLine:nth-child(1) { width: 100px; top: 15px; left: 20px; }
+.fogLine:nth-child(2) { width: 130px; top: 45px; left: 5px;  -webkit-animation-delay: 0.5s; animation-delay: 0.5s; }
+.fogLine:nth-child(3) { width: 90px;  top: 75px; left: 25px; -webkit-animation-delay: 1s; animation-delay: 1s; }
+
+@keyframes fogMove { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
+@-webkit-keyframes fogMove { from { -webkit-transform: translateX(-8px); } to { -webkit-transform: translateX(8px); } }

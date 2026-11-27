@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #111827;
+    background: linear-gradient(135deg, #1e3a8a, #111827);
+}
+
+#widget {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1080px;
+    height: 530px;   /* real size is set by fitToScreen() */
+    -webkit-transform-origin: 0 0;
+    transform-origin: 0 0;
+    color: white;
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 20px;
+}
+
+/* ===== ROWS ===== */
+
+.row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.row.top {
+    height: 54%;
+}
+
+.row.bottom {
+    height: 46%;
+}
+
+.left {
+    width: 40%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.right {
+    width: 60%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ===== INFO (TOP RIGHT) ===== */
+
+#day {
+    font-size: 30px;
+    color: #dbeafe;
+    font-weight: bold;
+}
+
+#date {
+    font-size: 26px;
+    color: #dbeafe;
+    margin-top: 4px;
+}
+
+#time {
+    font-size: 90px;
+    font-weight: bold;
+    letter-spacing: 4px;
+    line-height: 1;
+    margin-top: 8px;
+}
+
+#location {
+    margin-top: 10px;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #bfdbfe;
+}
+
+/* ===== CURRENT TEMPERATURE (BOTTOM LEFT) ===== */
+
+#temperature {
+    font-size: 68px;
+    font-weight: bold;
+    line-height: 1;
+    margin-top: 2px;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+
+#range {
+    font-size: 26px;
+    color: #bfdbfe;
+    margin-top: 2px;
+}
+
+/* ===== FORECAST (BOTTOM RIGHT) ===== */
+
+#forecast {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    width: 100%;
+}
+
+.fday {
+    width: 33%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.fname {
+    font-size: 28px;
+    margin-bottom: 20px;
+    font-weight: bold;
+    color: #dbeafe;
+}
+
+.frange {
+    font-size: 28px;
+    color: #bfdbfe;
+}
+
+#status {
+    position: absolute;
+    left: 8px;
+    bottom: 4px;
+    font-size: 14px;
+    color: rgba(255,255,255,0.7);
+}
+
+/* =====================================
+   ANIMATION HOLDERS (SCALING)
+===================================== */
+
+.holder {
+    position: relative;
+}
+
+.holder.big {
+    width: 200px;
+    height: 150px;
+    margin-top: 8px;
+}
+
+.holder.small {
+    width: 160px;
+    height: 135px;
+    margin-bottom: 4px;
+}
+
+.stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150px;
+    height: 150px;
+    margin-left: -75px;
+    margin-top: -75px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.big .stage {
+    -webkit-transform: scale(1.15);
+    transform: scale(1.15);
+}
+
+/* rain / snow / storm icons sit high in their box - nudge them down in the big slot */
+.big .rain, .big .snow, .big .storm {
+    top: 14px;
+}
+
+.small .stage {
+    -webkit-transform: scale(0.95);
+    transform: scale(0.95);
+}
+
+/* =====================================
+   SUN (CLEAR SKY)
+===================================== */
+
+.sun {
+    width: 70px;
+    height: 70px;
+    position: relative;
+}
+
+.sunGlow {
+    position: absolute;
+    left: -30px;
+    top: -30px;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle,
+        rgba(255,212,59,0.55) 0%,
+        rgba(255,212,59,0) 70%);
+    -webkit-animation: sunGlow 3s ease-in-out infinite alternate; animation: sunGlow 3s ease-in-out infinite alternate;
+}
+
+.sunRays {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 70px;
+    height: 70px;
+    -webkit-animation: sunSpin 24s linear infinite; animation: sunSpin 24s linear infinite;
+}
+
+.ray {
+    position: absolute;
+    left: 32px;
+    top: -24px;
+    width: 6px;
+    height: 20px;
+    border-radius: 4px;
+    background: #ffd43b;
+    -webkit-transform-origin: 3px 59px;
+    transform-origin: 3px 59px;
+}
+
+.ray.s {
+    top: -16px;
+    height: 12px;
+    opacity: 0.7;
+    -webkit-transform-origin: 3px 51px;
+    transform-origin: 3px 51px;
+}
+
+.sunCore {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff3a0, #ffd43b 55%, #ffa41b);
+    box-shadow: 0 0 25px #ffd43b, 0 0 60px rgba(255,180,30,0.6);
+    -webkit-animation: sunPulse 2s infinite alternate; animation: sunPulse 2s infinite alternate;
+}
+
+@keyframes sunPulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.08); }
+}
+@-webkit-keyframes sunPulse {
+    from { -webkit-transform: scale(1); }
+    to   { -webkit-transform: scale(1.08); }
+}
+
+@keyframes sunGlow {
+    from { opacity: 0.6; transform: scale(0.95); }
+    to   { opacity: 1;   transform: scale(1.1); }
+}
+@-webkit-keyframes sunGlow {
+    from { opacity: 0.6; -webkit-transform: scale(0.95); }
+    to   { opacity: 1;   -webkit-transform: scale(1.1); }
+}
+
+@keyframes sunSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+@-webkit-keyframes sunSpin {
+    from { -webkit-transform: rotate(0deg); }
+    to   { -webkit-transform: rotate(360deg); }
+}
+
+/* =====================================
+   PARTLY CLOUDY
+===================================== */
+
+.partly {
+    width: 140px;
+    height: 100px;
+    position: relative;
+}
+
+.sunSmall {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: #ffd43b;
+    border-radius: 50%;
+    left: 5px;
+    top: 5px;
+    box-shadow: 0 0 20px #ffd43b;
+    -webkit-animation: sunPulse 2s infinite alternate; animation: sunPulse 2s infinite alternate;
+}
+
+.cloudSmall {
+    position: absolute;
+    width: 85px;
+    height: 38px;
+    background: #e5e7eb;
+    border-radius: 40px;
+    right: 0;
+    bottom: 10px;
+    z-index: 2;
+    -webkit-animation: cloudMove 3s ease-in-out infinite alternate; animation: cloudMove 3s ease-in-out infinite alternate;
+}
+
+.cloudSmall:before {
+    content: "";
+    position: absolute;
+    width: 45px;
+    height: 45px;
+    background: #f3f4f6;
+    border-radius: 50%;
+    left: 10px;
+    top: -20px;
+}
+
+.cloudSmall:after {
+    content: "";
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background: #f3f4f6;
+    border-radius: 50%;
+    right: 8px;
+    top: -25px;
+}
+
+/* =====================================
+   CLOUD
+===================================== */
+
+.cloud {
+    width: 100px;
+    height: 45px;
+    background: #e5e7eb;
+    border-radius: 40px;
+    position: relative;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    -webkit-animation: cloudMove 3s ease-in-out infinite alternate; animation: cloudMove 3s ease-in-out infinite alternate;
+}
+
+.cloud:before {
+    content: "";
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background: #f3f4f6;
+    border-radius: 50%;
+    left: 15px;
+    top: -25px;
+}
+
+.cloud:after {
+    content: "";
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: #f3f4f6;
+    border-radius: 50%;
+    right: 10px;
+    top: -30px;
+}
+
+@keyframes cloudMove {
+    from { transform: translateX(-8px); }
+    to   { transform: translateX(10px); }
+}
+@-webkit-keyframes cloudMove {
+    from { -webkit-transform: translateX(-8px); }
+    to   { -webkit-transform: translateX(10px); }
+}
+
+/* =====================================
+   RAIN
+===================================== */
+
+.rain {
+    width: 120px;
+    height: 130px;
+    position: relative;
+}
+
+.rainCloud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 100px;
+    height: 42px;
+    background: #9ca3af;
+    border-radius: 40px;
+    z-index: 2;
+    -webkit-animation: cloudMove 3s ease-in-out infinite alternate; animation: cloudMove 3s ease-in-out infinite alternate;
+}
+
+.rainCloud:before {
+    content: "";
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background: #b6beca;
+    border-radius: 50%;
+    left: 12px;
+    top: -23px;
+}
+
+.rainCloud:after {
+    content: "";
+    position: absolute;
+    width: 55px;
+    height: 55px;
+    background: #b6beca;
+    border-radius: 50%;
+    right: 10px;
+    top: -28px;
+}
+
+.drop {
+    position: absolute;
+    width: 5px;
+    height: 20px;
+    background: #60a5fa;
+    border-radius: 5px;
+    top: 65px;
+    -webkit-animation: rainDrop 0.8s linear infinite; animation: rainDrop 0.8s linear infinite;
+}
+
+.drop1 { left: 30px; }
+.drop2 { left: 58px; -webkit-animation-delay: 0.2s; animation-delay: 0.2s; }
+.drop3 { left: 85px; -webkit-animation-delay: 0.4s; animation-delay: 0.4s; }
+
+@keyframes rainDrop {
+    from { transform: translateY(0);    opacity: 1; }
+    to   { transform: translateY(40px); opacity: 0; }
+}
+@-webkit-keyframes rainDrop {
+    from { -webkit-transform: translateY(0);    opacity: 1; }
+    to   { -webkit-transform: translateY(40px); opacity: 0; }
+}
+
+/* =====================================
+   SNOW
+===================================== */
+
+.snow {
+    width: 120px;
+    height: 130px;
+    position: relative;
+}
+
+.snowCloud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 100px;
+    height: 42px;
+    background: #dbe4ee;
+    border-radius: 40px;
+}
+
+.snowCloud:before {
+    content: "";
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    background: #eef2f7;
+    border-radius: 50%;
+    left: 12px;
+    top: -23px;
+}
+
+.snowCloud:after {
+    content: "";
+    position: absolute;
+    width: 55px;
+    height: 55px;
+    background: #eef2f7;
+    border-radius: 50%;
+    right: 10px;
+    top: -28px;
+}
+
+.flake {
+    position: absolute;
+    color: #ffffff;
+    font-size: 20px;
+    top: 65px;
+    -webkit-animation: snowFall 2s linear infinite; animation: snowFall 2s linear infinite;
+}
+
+.flake1 { left: 30px; }
+.flake2 { left: 58px; -webkit-animation-delay: 0.6s; animation-delay: 0.6s; }
+.flake3 { left: 85px; -webkit-animation-delay: 1.2s; animation-delay: 1.2s; }
+
+@keyframes snowFall {
+    from { transform: translateY(0) rotate(0deg);      opacity: 1; }
+    to   { transform: translateY(45px) rotate(180deg); opacity: 0; }
+}
+@-webkit-keyframes snowFall {
+    from { -webkit-transform: translateY(0) rotate(0deg);      opacity: 1; }
+    to   { -webkit-transform: translateY(45px) rotate(180deg); opacity: 0; }
+}
+
+/* =====================================
+   THUNDERSTORM
+===================================== */
+
+.storm {
+    width: 140px;
+    height: 130px;
+    position: relative;
+}
+
+.stormCloud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: 110px;
+    height: 45px;
+    background: #4b5563;
+    border-radius: 40px;
+}
+
+.stormCloud:before {
+    content: "";
+    position: absolute;
+    width: 55px;
+    height: 55px;
+    background: #6b7280;
+    border-radius: 50%;
+    left: 12px;
+    top: -25px;
+}
+
+.stormCloud:after {
+    content: "";
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    background: #6b7280;
+    border-radius: 50%;
+    right: 10px;
+    top: -30px;
+}
+
+.lightning {
+    position: absolute;
+    left: 62px;
+    top: 55px;
+    width: 0;
+    height: 0;
+    border-left: 12px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 45px solid #facc15;
+    transform: rotate(10deg);
+    -webkit-filter: drop-shadow(0 0 10px #facc15); filter: drop-shadow(0 0 10px #facc15);
+    -webkit-animation: lightningFlash 1.5s infinite; animation: lightningFlash 1.5s infinite;
+}
+
+@keyframes lightningFlash {
+    0%, 70%, 100% { opacity: 0.2; }
+    72%, 78%      { opacity: 1; }
+}
+@-webkit-keyframes lightningFlash {
+    0%, 70%, 100% { opacity: 0.2; }
+    72%, 78%      { opacity: 1; }
+}
+
+/* =====================================
+   FOG
+===================================== */
+
+.fog {
+    width: 140px;
+    height: 100px;
+    position: relative;
+}
+
+.fogLine {
+    position: absolute;
+    height: 7px;
+    background: rgba(220,230,240,0.8);
+    border-radius: 10px;
+    -webkit-animation: fogMove 3s ease-in-out infinite alternate; animation: fogMove 3s ease-in-out infinite alternate;
+}
+
+.fogLine:nth-child(1) { width: 100px; top: 15px; left: 20px; }
+.fogLine:nth-child(2) { width: 130px; top: 45px; left: 5px;  -webkit-animation-delay: 0.5s; animation-delay: 0.5s; }
+.fogLine:nth-child(3) { width: 90px;  top: 75px; left: 25px; -webkit-animation-delay: 1s; animation-delay: 1s; }
+
+@keyframes fogMove {
+    from { transform: translateX(-10px); opacity: 0.5; }
+    to   { transform: translateX(10px);  opacity: 1; }
+}
+@-webkit-keyframes fogMove {
+    from { -webkit-transform: translateX(-10px); opacity: 0.5; }
+    to   { -webkit-transform: translateX(10px);  opacity: 1; }
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="widget">
+
+    <!-- TOP ROW: icon + temperature (left), day/date/time (right) -->
+    <div class="row top">
+
+        <div class="left">
+            <div id="mainAnim"></div>
+            <div id="temperature">--°C</div>
+            <div id="range">-- - --°</div>
+        </div>
+
+        <div class="right">
+            <div id="day">Loading...</div>
+            <div id="date"></div>
+            <div id="time">--:--</div>
+            <div id="location">ATHENS, ATTICA</div>
+        </div>
+
+    </div>
+
+    <!-- BOTTOM ROW: forecast only, full width -->
+    <div class="row bottom">
+        <div id="forecast"></div>
+    </div>
+
+</div>
+
+<div id="status"></div>
+
+<script>
+
+/* =====================================
+   AUTO-FIT TO THE SCREEN
+   The widget is designed for BASE_W x BASE_H and is scaled up/down
+   to fit whatever size the player gives it.
+   (smaller BASE values = everything bigger, edges may be cropped)
+===================================== */
+
+var BASE_W = 1080;
+var BASE_H = 530;
+var MAX_K  = 2.0;      /* max extra growth of the content on tall screens */
+var INNER_K = 1;
+
+/* grow the content blocks so they use the extra height of tall screens */
+function applyInnerScale() {
+    var t = "scale(" + INNER_K + ")";
+    var els = document.querySelectorAll(".left, .right, .fday");
+    for (var i = 0; i < els.length; i++) {
+        els[i].style.webkitTransform = t;
+        els[i].style.transform = t;
+    }
+}
+
+function fitToScreen() {
+    var w = window.innerWidth  || document.documentElement.clientWidth;
+    var h = window.innerHeight || document.documentElement.clientHeight;
+
+    /* uniform scale, then give the widget the real (logical) size of the screen */
+    var sc = Math.min(w / BASE_W, h / BASE_H);
+    var W  = w / sc;
+    var H  = h / sc;
+
+    var el = document.getElementById("widget");
+    el.style.width  = W + "px";
+    el.style.height = H + "px";
+    el.style.webkitTransform = "scale(" + sc + ")";
+    el.style.transform       = "scale(" + sc + ")";
+
+    INNER_K = Math.min(Math.max(H / BASE_H, 1), MAX_K);
+    applyInnerScale();
+}
+
+fitToScreen();
+window.onresize = fitToScreen;
+
+
+/* =====================================
+   HELPERS
+===================================== */
+
+function twoDigits(number) {
+    if (number < 10) {
+        return "0" + number;
+    }
+    return number;
+}
+
+var DAYS = ["Κυριακή","Δευτέρα","Τρίτη","Τετάρτη","Πέμπτη","Παρασκευή","Σάββατο"];
+
+var MONTHS = ["Ιανουαρίου","Φεβρουαρίου","Μαρτίου","Απριλίου","Μαΐου","Ιουνίου",
+              "Ιουλίου","Αυγούστου","Σεπτεμβρίου","Οκτωβρίου","Νοεμβρίου","Δεκεμβρίου"];
+
+
+/* =====================================
+   CLOCK + DATE (from the player)
+===================================== */
+
+function updateClock() {
+
+    var now = new Date();
+
+    document.getElementById("time").innerHTML =
+        twoDigits(now.getHours()) + ":" + twoDigits(now.getMinutes());
+
+    document.getElementById("day").innerHTML =
+        DAYS[now.getDay()];
+
+    document.getElementById("date").innerHTML =
+        now.getDate() + " " + MONTHS[now.getMonth()];
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+
+/* =====================================
+   WEATHER ANIMATION MARKUP
+===================================== */
+
+function animInner(code) {
+
+    /* CLEAR SKY */
+
+    if (code === 0) {
+
+        var rays = '';
+
+        for (var i = 0; i < 12; i++) {
+            rays += '<div class="ray' + (i % 2 ? ' s' : '') + '" ' +
+                    'style="-webkit-transform:rotate(' + (i * 30) + 'deg);' +
+                    'transform:rotate(' + (i * 30) + 'deg)"></div>';
+        }
+
+        return '<div class="sun">' +
+                   '<div class="sunGlow"></div>' +
+                   '<div class="sunRays">' + rays + '</div>' +
+                   '<div class="sunCore"></div>' +
+               '</div>';
+    }
+
+    if (code === 1 || code === 2) {
+        return '<div class="partly">' +
+                   '<div class="sunSmall"></div>' +
+                   '<div class="cloudSmall"></div>' +
+               '</div>';
+    }
+
+    if (code === 3) {
+        return '<div class="cloud"></div>';
+    }
+
+    if (code === 45 || code === 48) {
+        return '<div class="fog">' +
+                   '<div class="fogLine"></div>' +
+                   '<div class="fogLine"></div>' +
+                   '<div class="fogLine"></div>' +
+               '</div>';
+    }
+
+    if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+        return '<div class="rain">' +
+                   '<div class="rainCloud"></div>' +
+                   '<div class="drop drop1"></div>' +
+                   '<div class="drop drop2"></div>' +
+                   '<div class="drop drop3"></div>' +
+               '</div>';
+    }
+
+    if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) {
+        return '<div class="snow">' +
+                   '<div class="snowCloud"></div>' +
+                   '<div class="flake flake1">&#10022;</div>' +
+                   '<div class="flake flake2">&#10022;</div>' +
+                   '<div class="flake flake3">&#10022;</div>' +
+               '</div>';
+    }
+
+    if (code >= 95) {
+        return '<div class="storm">' +
+                   '<div class="stormCloud"></div>' +
+                   '<div class="lightning"></div>' +
+               '</div>';
+    }
+
+    return '<div class="cloud"></div>';
+}
+
+function animHTML(code, size) {
+    return '<div class="holder ' + size + '">' +
+               '<div class="stage">' + animInner(code) + '</div>' +
+           '</div>';
+}
+
+
+/* =====================================
+   OPEN-METEO
+===================================== */
+
+/* The PC server fetches the weather from Open-Meteo and embeds it into this page
+   (window.WX_DATA). This page NEVER calls Open-Meteo itself: if the data is missing
+   it only asks the same server (/api). */
+
+var API_URLS  = [
+    "/api"
+];
+
+var CACHE_KEY = "wx_cache_v1";
+var META_KEY  = "wx_meta_v1";
+var MAX_AGE   = 30 * 60 * 1000;   /* new request only if data older than 30 min */
+
+function todayKey() {
+    var n = new Date();
+    return n.getFullYear() + "-" + n.getMonth() + "-" + n.getDate();
+}
+
+function render(data) {
+
+    var cur   = data.current;
+    var daily = data.daily;
+
+    /* CURRENT ANIMATION + TEMPERATURE */
+
+    document.getElementById("mainAnim").innerHTML =
+        animHTML(cur.weather_code, "big");
+
+    document.getElementById("temperature").innerHTML =
+        Math.round(cur.temperature_2m) + "\u00B0C";
+
+    /* TODAY RANGE (index 0) */
+
+    document.getElementById("range").innerHTML =
+        Math.round(daily.temperature_2m_min[0]) + "\u00B0 - " +
+        Math.round(daily.temperature_2m_max[0]) + "\u00B0";
+
+    /* NEXT 3 DAYS (index 1, 2, 3) */
+
+    var html = "";
+
+    for (var i = 1; i <= 3; i++) {
+
+        var parts = daily.time[i].split("-");
+
+        var d = new Date(
+            parseInt(parts[0], 10),
+            parseInt(parts[1], 10) - 1,
+            parseInt(parts[2], 10)
+        );
+
+        var name = DAYS[d.getDay()].substring(0, 3);
+
+        html +=
+            '<div class="fday">' +
+                '<div class="fname">' + name + '</div>' +
+                animHTML(daily.weather_code[i], "small") +
+                '<div class="frange">' +
+                    Math.round(daily.temperature_2m_min[i]) + "\u00B0 - " +
+                    Math.round(daily.temperature_2m_max[i]) + "\u00B0" +
+                '</div>' +
+            '</div>';
+    }
+
+    document.getElementById("forecast").innerHTML = html;
+    applyInnerScale();
+}
+
+/* show the last known data instantly.
+   returns true only if the data is still fresh (same day, < MAX_AGE) */
+
+function loadCache() {
+    try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+            render(JSON.parse(raw));
+            var meta = JSON.parse(localStorage.getItem(META_KEY) || "null");
+            return !!(meta &&
+                      meta.day === todayKey() &&
+                      (new Date().getTime() - meta.t) < MAX_AGE);
+        }
+    } catch (e) {}
+    return false;
+}
+
+function getWeather(attempt) {
+
+    attempt = attempt || 0;
+
+    function fail(msg) {
+        document.getElementById("status").innerHTML = msg + " [" + (attempt + 1) + "/" + API_URLS.length + "]";
+        if (attempt + 1 < API_URLS.length) {
+            getWeather(attempt + 1);
+        } else {
+            setTimeout(function() { getWeather(0); }, 30000);
+        }
+    }
+
+    var xhr = new XMLHttpRequest();
+
+    /* the server decides the place (see server.py), so no coordinates here */
+    var url = API_URLS[attempt] + "?_=" + new Date().getTime();
+
+    xhr.open("GET", url, true);
+    xhr.timeout = 8000;
+
+    xhr.onload = function() {
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+
+            try {
+
+                var data = JSON.parse(xhr.responseText);
+
+                render(data);
+
+                try {
+                    localStorage.setItem(CACHE_KEY, xhr.responseText);
+                    localStorage.setItem(META_KEY, JSON.stringify({ t: new Date().getTime(), day: todayKey() }));
+                } catch (e) {}
+
+                document.getElementById("status").innerHTML = "";
+
+            }
+
+            catch (error) {
+                fail("Weather data error");
+            }
+
+        }
+
+        else {
+            fail("HTTP ERROR " + xhr.status);
+        }
+    };
+
+    xhr.onerror = function() {
+        fail("Connection error");
+    };
+
+    xhr.ontimeout = function() {
+        fail("Connection timeout");
+    };
+
+    xhr.send();
+}
+
+
+/* =====================================
+   START + UPDATE EVERY 1 HOUR
+===================================== */
+
+if (window.WX_DATA) {
+    /* normal case: the server put the weather inside the page */
+    try { render(window.WX_DATA); }
+    catch (e) { loadCache(); getWeather(0); }
+} else {
+    /* no embedded data: show the last known data at once, then ask our own server */
+    loadCache();
+    getWeather(0);
+}
+
+setInterval(function() { getWeather(0); }, 3600000);
+
+
+/* =====================================
+   REFRESH WHEN THE DAY CHANGES (00:00)
+===================================== */
+
+var lastDay = new Date().getDate();
+
+setInterval(function() {
+
+    var d = new Date().getDate();
+
+    if (d !== lastDay) {
+        lastDay = d;
+        getWeather();
+    }
+
+}, 1000);
+
+</script>
+</body>
+</html>

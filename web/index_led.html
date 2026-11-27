@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="/led.css">
+</head>
+
+<body>
+
+<div id="widget">
+
+    <!-- 1. DAY / DATE / TIME -->
+    <div class="sec head">
+        <div class="colL">
+            <div id="day">Loading...</div>
+            <div id="date"></div>
+            <div id="location">ATHENS, ATTICA</div>
+        </div>
+        <div class="colR">
+            <div id="time">--:--</div>
+        </div>
+    </div>
+
+    <!-- 2. CURRENT WEATHER -->
+    <div class="sec cur">
+        <div class="colL">
+            <div id="mainAnim"></div>
+        </div>
+        <div class="colR">
+            <div id="temperature">--°C</div>
+            <div id="range">-- - --°</div>
+        </div>
+    </div>
+
+    <!-- 3. FORECAST (next 3 days) -->
+    <div class="sec fc">
+        <div id="forecast"></div>
+    </div>
+
+</div>
+
+<div id="status"></div>
+
+<script src="/led.js"></script>
+</body>
+</html>

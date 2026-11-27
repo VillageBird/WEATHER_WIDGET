@@ -110,6 +110,4 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed
 The free Open-Meteo API is for **non-commercial use** (fewer than 10,000 calls per day).
 For commercial use, see the [Open-Meteo pricing](https://open-meteo.com/en/pricing).
 
-## License
 
-No license has been chosen yet. Add a `LICENSE` file before sharing the code (for example MIT).
